@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harmonium — Virtual Indian Keyboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Noto+Serif+Devanagari:wght@400;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#1a1008; --wood-dark:#2c1a06; --wood-mid:#4a2c0e; --wood-lite:#7a4820;
+    --wood-trim:#b06a28; --gold:#d4a035; --gold-lite:#f0c060;
+    --ivory:#f5edd8; --ivory-press:#c8b890; --ebony:#1c1208; --ebony-press:#3a2a10;
+    --red-bindi:#c0392b; --cream-text:#e8d5b0; --shadow:rgba(0,0,0,0.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Crimson Pro',Georgia,serif;overflow-x:hidden;padding:20px;}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:999;opacity:0.4;}
+
+  /* HEADER */
+  .header{text-align:center;margin-bottom:28px;}
+  .title-main{font-family:'Playfair Display',serif;font-weight:900;font-size:clamp(2.2rem,6vw,3.8rem);color:var(--gold);letter-spacing:.06em;text-shadow:0 2px 20px rgba(212,160,53,.4);line-height:1;}
+  .title-dev{font-family:'Noto Serif Devanagari',serif;font-size:clamp(1rem,3vw,1.5rem);color:var(--cream-text);opacity:.7;letter-spacing:.1em;margin-top:4px;}
+  .ornament{color:var(--gold);font-size:1.4rem;opacity:.6;letter-spacing:.5em;display:block;margin-top:6px;}
+
+  /* BODY */
+  .harmonium-body{background:linear-gradient(160deg,var(--wood-mid) 0%,var(--wood-dark) 50%,#1a0e04 100%);border:3px solid var(--wood-trim);border-radius:12px 12px 8px 8px;padding:24px 28px 30px;width:min(920px,100%);box-shadow:0 30px 80px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,200,80,.15),inset 0 -2px 0 rgba(0,0,0,.5);position:relative;}
+  .harmonium-body::before{content:'';position:absolute;inset:0;border-radius:10px;background:repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(255,255,255,.012) 61px,transparent 62px);pointer-events:none;}
+  .top-band{height:14px;background:linear-gradient(90deg,var(--wood-dark),var(--wood-trim),var(--gold),var(--wood-trim),var(--wood-dark));border-radius:4px;margin-bottom:20px;overflow:hidden;position:relative;}
+  .top-band::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 8px,rgba(0,0,0,.15) 8px,rgba(0,0,0,.15) 9px);}
+
+  /* CONTROLS */
+  .controls-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:12px;flex-wrap:wrap;}
+  .raga-display{font-family:'Playfair Display',serif;font-size:.85rem;color:var(--gold-lite);opacity:.8;letter-spacing:.08em;}
+  .knob-area{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .knob-group{display:flex;flex-direction:column;align-items:center;gap:5px;}
+  .knob-label{font-size:.65rem;color:var(--cream-text);opacity:.6;letter-spacing:.12em;text-transform:uppercase;}
+  .knob{width:44px;height:44px;background:radial-gradient(circle at 35% 30%,#8a6030,#3a2008);border-radius:50%;border:2px solid var(--wood-trim);position:relative;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,200,80,.2);}
+  .knob::after{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);width:3px;height:10px;background:var(--gold);border-radius:2px;}
+  .sur-btn{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;background:none;border:none;}
+  .sur-btn-ring{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5a3515,#2a1505);border:2px solid var(--wood-trim);display:flex;align-items:center;justify-content:center;position:relative;transition:all .2s;box-shadow:0 4px 16px rgba(0,0,0,.6);}
+  .sur-btn.active .sur-btn-ring{background:radial-gradient(circle at 40% 35%,#8a4010,#4a1a00);border-color:var(--gold);box-shadow:0 0 20px rgba(212,160,53,.5),0 4px 16px rgba(0,0,0,.6);}
+  .sur-btn-inner{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--wood-trim),var(--wood-dark));border:1.5px solid rgba(255,200,80,.3);transition:all .2s;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--gold);font-family:'Noto Serif Devanagari',serif;}
+  .sur-btn.active .sur-btn-inner{background:radial-gradient(circle at 40% 35%,var(--gold-lite),var(--gold));color:var(--wood-dark);box-shadow:0 0 10px rgba(240,192,96,.6);}
+  .sur-btn-label{font-size:.62rem;color:var(--cream-text);opacity:.7;letter-spacing:.1em;text-transform:uppercase;}
+  .bindi{width:8px;height:8px;border-radius:50%;background:var(--red-bindi);position:absolute;top:4px;right:4px;opacity:0;transition:opacity .3s;box-shadow:0 0 6px var(--red-bindi);}
+  .sur-btn.active .bindi{opacity:1;}
+
+  /* ─── BAIRAN AUTO-PLAY PANEL ─── */
+  .autoplay-panel{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(0,0,0,.38);border:1px solid rgba(212,160,53,.22);border-radius:12px;padding:12px 18px;margin-bottom:16px;position:relative;overflow:hidden;}
+  .autoplay-panel::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(212,160,53,.04),transparent);pointer-events:none;}
+  .ap-info{flex:1;min-width:110px;}
+  .ap-title{font-family:'Playfair Display',serif;font-weight:700;font-size:1.05rem;color:var(--gold);letter-spacing:.04em;line-height:1.1;}
+  .ap-sub{font-size:.72rem;color:var(--cream-text);opacity:.55;letter-spacing:.08em;margin-top:3px;font-style:italic;}
+  .ap-controls{display:flex;align-items:center;gap:12px;}
+  .play-btn{width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:radial-gradient(circle at 40% 35%,#c87820,#7a3a05);box-shadow:0 0 0 3px rgba(212,160,53,.3),0 6px 20px rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+  .play-btn:hover{transform:scale(1.06);box-shadow:0 0 0 4px rgba(212,160,53,.5),0 8px 24px rgba(0,0,0,.7);}
+  .play-btn svg{pointer-events:none;}
+  .play-btn-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .play-btn-label{font-size:.6rem;color:var(--cream-text);opacity:.6;letter-spacing:.1em;text-transform:uppercase;}
+  .speed-control{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .speed-label{font-size:.6rem;color:var(--cream-text);opacity:.5;letter-spacing:.1em;text-transform:uppercase;}
+  .speed-slider{-webkit-appearance:none;appearance:none;width:84px;height:4px;background:linear-gradient(90deg,var(--gold),var(--wood-trim));border-radius:2px;outline:none;cursor:pointer;}
+  .speed-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--gold-lite);border:2px solid var(--wood-dark);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+  .speed-val{font-size:.68rem;color:var(--gold);letter-spacing:.04em;}
+
+  /* ─── SCROLLING NOTE SHEET ─── */
+  .note-sheet-wrap{background:rgba(0,0,0,.42);border:1px solid rgba(212,160,53,.14);border-radius:8px;padding:7px 12px;margin-bottom:16px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;}
+  .note-sheet-wrap::-webkit-scrollbar{height:3px;}
+  .note-sheet-wrap::-webkit-scrollbar-track{background:rgba(0,0,0,.2);}
+  .note-sheet-wrap::-webkit-scrollbar-thumb{background:var(--gold);border-radius:2px;}
+  .note-sheet-track{display:flex;gap:4px;align-items:center;white-space:nowrap;padding:2px 0;}
+  .sheet-note{display:inline-flex;flex-direction:column;align-items:center;padding:4px 8px;border-radius:6px;border:1px solid rgba(212,160,53,.13);background:rgba(255,255,255,.03);flex-shrink:0;transition:background .1s,border-color .1s,transform .1s;min-width:34px;}
+  .sheet-note.current{background:rgba(212,160,53,.24);border-color:var(--gold);transform:scale(1.14);box-shadow:0 0 14px rgba(212,160,53,.35);}
+  .sheet-note.played{opacity:.28;}
+  .sn-hindi{font-family:'Noto Serif Devanagari',serif;font-size:.82rem;color:var(--gold-lite);line-height:1;}
+  .sn-eng{font-size:.54rem;color:var(--cream-text);opacity:.5;letter-spacing:.04em;line-height:1.3;}
+  .sheet-note.rest .sn-hindi{color:rgba(212,160,53,.28);}
+  .lyric-chip{font-size:.62rem;color:var(--cream-text);opacity:.45;font-style:italic;letter-spacing:.04em;white-space:nowrap;padding:0 3px 0 6px;border-left:2px solid rgba(212,160,53,.25);margin:0 3px;flex-shrink:0;}
+
+  /* ─── KEYBOARD ─── */
+  .keyboard-wrap{position:relative;background:linear-gradient(180deg,#0d0805,#1a0e04);border:2px solid rgba(0,0,0,.8);border-radius:4px 4px 0 0;padding:0 4px;box-shadow:inset 0 8px 20px rgba(0,0,0,.8);}
+  .keys-container{display:flex;position:relative;height:200px;padding:16px 8px 0;justify-content:center;}
+  .white-key{flex:1;max-width:70px;min-width:44px;height:175px;background:linear-gradient(180deg,var(--ivory) 0%,#e8dcc4 60%,#d4c8a0 100%);border:1px solid #b8a878;border-top:none;border-radius:0 0 6px 6px;position:relative;cursor:pointer;transition:transform .06s,background .06s;box-shadow:2px 0 0 rgba(255,255,255,.4) inset,-1px 0 0 rgba(0,0,0,.1) inset,0 6px 12px rgba(0,0,0,.5);user-select:none;margin:0 1.5px;z-index:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:12px;gap:4px;}
+  .white-key:hover{background:linear-gradient(180deg,#fffdf5 0%,#f0e8cc 60%,#ddd0a8 100%);}
+  .white-key.pressed{background:linear-gradient(180deg,var(--ivory-press) 0%,#b0a070 60%,#9a8858 100%) !important;transform:translateY(3px);box-shadow:0 2px 6px rgba(0,0,0,.5);}
+  .black-key{width:46px;max-width:50px;height:110px;background:linear-gradient(180deg,#3a2a10 0%,var(--ebony) 40%,#0c0806 100%);border:1px solid #5a3a10;border-top:none;border-radius:0 0 5px 5px;position:absolute;cursor:pointer;z-index:2;transition:transform .06s,background .06s;box-shadow:2px 0 0 rgba(255,255,255,.06) inset,0 6px 16px rgba(0,0,0,.8),0 2px 4px rgba(0,0,0,.9);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;gap:3px;user-select:none;}
+  .black-key:hover{background:linear-gradient(180deg,#5a4020 0%,#2a1c08 40%,#100a04 100%);}
+  .black-key.pressed{background:linear-gradient(180deg,var(--ebony-press) 0%,#1a1006 40%,#060402 100%) !important;transform:translateY(3px);box-shadow:0 2px 8px rgba(0,0,0,.9);}
+  .key-note{font-family:'Noto Serif Devanagari',serif;font-size:.78rem;font-weight:700;line-height:1;pointer-events:none;}
+  .white-key .key-note{color:#7a5a20;} .black-key .key-note{color:rgba(255,200,80,.7);}
+  .key-shortcut{font-family:'Crimson Pro',serif;font-size:.68rem;font-weight:300;letter-spacing:.05em;line-height:1;pointer-events:none;opacity:.6;}
+  .white-key .key-shortcut{color:#9a7a40;} .black-key .key-shortcut{color:rgba(212,160,53,.6);}
+  .bottom-trim{height:20px;background:linear-gradient(90deg,var(--wood-dark),var(--wood-trim),var(--wood-dark));border-radius:0 0 4px 4px;border-top:2px solid var(--gold);box-shadow:0 4px 12px rgba(0,0,0,.6);}
+  .bellows-row{display:flex;gap:3px;margin-top:16px;justify-content:center;opacity:.5;}
+  .bellows-fold{flex:1;max-width:30px;height:10px;background:linear-gradient(90deg,#2a1a06,#6a3a12,#2a1a06);border-radius:1px;border:1px solid #4a2a08;}
+  .note-display{text-align:center;margin-top:20px;height:36px;display:flex;align-items:center;justify-content:center;}
+  .note-bubble{display:inline-flex;align-items:center;gap:6px;background:rgba(212,160,53,.1);border:1px solid rgba(212,160,53,.3);border-radius:20px;padding:4px 14px;font-family:'Playfair Display',serif;color:var(--gold-lite);font-size:1rem;letter-spacing:.15em;opacity:0;transition:opacity .15s;min-width:80px;justify-content:center;}
+  .note-bubble.visible{opacity:1;}
+  .note-sargam{font-family:'Noto Serif Devanagari',serif;font-size:1.1rem;color:var(--gold);}
+  .legend{margin-top:18px;text-align:center;font-size:.72rem;color:var(--cream-text);opacity:.4;letter-spacing:.08em;font-style:italic;}
+
+  @keyframes noteFlash{0%{opacity:0;transform:scale(.85) translateY(4px)}20%{opacity:1;transform:scale(1) translateY(0)}80%{opacity:1}100%{opacity:0}}
+  .note-bubble.flash{animation:noteFlash .8s ease forwards;}
+  @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(212,160,53,.55),0 6px 20px rgba(0,0,0,.7)}70%{box-shadow:0 0 0 12px rgba(212,160,53,0),0 6px 20px rgba(0,0,0,.7)}100%{box-shadow:0 0 0 0 rgba(212,160,53,0),0 6px 20px rgba(0,0,0,.7)}}
+  .play-btn.playing{background:radial-gradient(circle at 40% 35%,#d04010,#801005);animation:pulseRing 1.2s ease infinite;}
+
+  @media(max-width:640px){
+    .harmonium-body{padding:16px 14px 20px;}
+    .keys-container{height:160px;}
+    .white-key{height:140px;min-width:34px;padding-bottom:8px;}
+    .black-key{height:88px;width:34px;}
+    .key-note{font-size:.65rem;} .key-shortcut{font-size:.56rem;}
+    .knob{width:36px;height:36px;} .sur-btn-ring{width:46px;height:46px;}
+    .play-btn{width:44px;height:44px;} .speed-slider{width:62px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="title-main">Harmonium</div>
+  <div class="title-dev">हारमोनियम</div>
+  <span class="ornament">✦  ✦  ✦</span>
+</header>
+
+<div class="harmonium-body">
+  <div class="top-band"></div>
+
+  <div class="controls-row">
+    <div class="raga-display">Saptak &nbsp;•&nbsp; Madhya</div>
+    <div class="knob-area">
+      <div class="knob-group"><div class="knob" id="volKnob"></div><span class="knob-label">Vol</span></div>
+      <div class="knob-group"><div class="knob" id="octKnob"></div><span class="knob-label">Saptak</span></div>
+      <button class="sur-btn" id="surBtn" aria-pressed="false">
+        <div class="sur-btn-ring"><div class="bindi"></div><div class="sur-btn-inner">स</div></div>
+        <span class="sur-btn-label">Sur / Drone</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ BAIRAN AUTO-PLAY PANEL ══ -->
+  <div class="autoplay-panel">
+    <div class="ap-info">
+      <div class="ap-title">🎵 बैरन — Bairan</div>
+      <div class="ap-sub">Banjaare &nbsp;•&nbsp; Sargam Auto-Play &nbsp;•&nbsp; Scale F</div>
+    </div>
+    <div class="ap-controls">
+      <div class="play-btn-wrap">
+        <button class="play-btn" id="playBtn" title="Play Bairan on Harmonium">
+          <svg id="playIcon" width="22" height="22" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20" fill="#f0c060"/></svg>
+          <svg id="pauseIcon" width="22" height="22" viewBox="0 0 24 24" style="display:none"><rect x="5" y="4" width="4" height="16" rx="1" fill="#f0c060"/><rect x="15" y="4" width="4" height="16" rx="1" fill="#f0c060"/></svg>
+        </button>
+        <div class="play-btn-label" id="playBtnLabel">Play</div>
+      </div>
+      <div class="speed-control">
+        <span class="speed-label">Speed</span>
+        <input type="range" class="speed-slider" id="speedSlider" min="0.4" max="2.0" step="0.05" value="1.0">
+        <span class="speed-val" id="speedVal">1.0×</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SCROLLING NOTE SHEET ══ -->
+  <div class="note-sheet-wrap" id="noteSheetWrap">
+    <div class="note-sheet-track" id="noteSheetTrack"></div>
+  </div>
+
+  <!-- KEYBOARD -->
+  <div class="keyboard-wrap">
+    <div class="keys-container" id="keysContainer"></div>
+    <div class="bottom-trim"></div>
+  </div>
+  <div class="bellows-row" id="bellows"></div>
+</div>
+
+<div class="note-display">
+  <div class="note-bubble" id="noteBubble">
+    <span class="note-sargam" id="noteSargam"></span>
+    <span id="noteWestern"></span>
+  </div>
+</div>
+
+<div class="legend">
+  Home row A–L to play · Sur for drone · ▶ to auto-play Bairan on harmonium</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   VIRTUAL HARMONIUM + BAIRAN AUTO-PLAY ENGINE
+   Sargam notes sourced from notationsworld.com
+   ══════════════════════════════════════════════════════════ */
+
+/* ── AUDIO CONTEXT ── */
+let audioCtx = null, masterGain = null, droneNode = null;
+function getCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.setValueAtTime(volLevel, audioCtx.currentTime);
+    masterGain.connect(audioCtx.destination);
+  }
+  return audioCtx;
+}
+
+/* ── NOTE TABLE ──
+   Covers 3 octaves so sargam low (p/d/n) and high (S'/R'/G') all work */
+const NOTES = [
+  {freq:196.00,western:'G3', sargam:'pa', hindi:'प॰', kbd:null,isBlack:false},
+  {freq:207.65,western:'G#3',sargam:'dha♭',hindi:'ध♭॰',kbd:null,isBlack:true},
+  {freq:220.00,western:'A3', sargam:'dha',hindi:'ध॰', kbd:null,isBlack:false},
+  {freq:233.08,western:'A#3',sargam:'ni♭',hindi:'नि♭॰',kbd:null,isBlack:true},
+  {freq:246.94,western:'B3', sargam:'ni', hindi:'नि॰',kbd:null,isBlack:false},
+  // middle octave — main keyboard
+  {freq:261.63,western:'C4', sargam:'Sa', hindi:'सा', kbd:'a',isBlack:false},
+  {freq:277.18,western:'C#4',sargam:'Re♭',hindi:'रे♭',kbd:null,isBlack:true},
+  {freq:293.66,western:'D4', sargam:'Re', hindi:'रे', kbd:'s',isBlack:false},
+  {freq:311.13,western:'D#4',sargam:'Ga♭',hindi:'ग♭', kbd:null,isBlack:true},
+  {freq:329.63,western:'E4', sargam:'Ga', hindi:'ग',  kbd:'d',isBlack:false},
+  {freq:349.23,western:'F4', sargam:'Ma', hindi:'म',  kbd:'f',isBlack:false},
+  {freq:369.99,western:'F#4',sargam:'Ma#',hindi:'म#', kbd:null,isBlack:true},
+  {freq:392.00,western:'G4', sargam:'Pa', hindi:'प',  kbd:'g',isBlack:false},
+  {freq:415.30,western:'G#4',sargam:'Dha♭',hindi:'ध♭',kbd:null,isBlack:true},
+  {freq:440.00,western:'A4', sargam:'Dha',hindi:'ध',  kbd:'h',isBlack:false},
+  {freq:466.16,western:'A#4',sargam:'Ni♭',hindi:'नि♭',kbd:null,isBlack:true},
+  {freq:493.88,western:'B4', sargam:'Ni', hindi:'नि', kbd:'j',isBlack:false},
+  // upper octave
+  {freq:523.25,western:'C5', sargam:"Sa'",hindi:"सा'",kbd:'k',isBlack:false},
+  {freq:554.37,western:'C#5',sargam:"Re'♭",hindi:"रे'♭",kbd:null,isBlack:true},
+  {freq:587.33,western:'D5', sargam:"Re'",hindi:"रे'",kbd:'l',isBlack:false},
+  {freq:622.25,western:'D#5',sargam:"Ga'♭",hindi:"ग'♭",kbd:null,isBlack:true},
+  {freq:659.25,western:'E5', sargam:"Ga'",hindi:"ग'", kbd:null,isBlack:false},
+];
+
+const ADSR={attack:.015,decay:.12,sustain:.75,release:.55};
+let volLevel=0.7, octShift=0, droneOn=false, active={}, bubbleTimer=null;
+
+/* ── SYNTHESIS ── */
+function makeTone(freq,gainNode){
+  const ctx=getCtx();
+  const flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=2200; flt.Q.value=0.9;
+  const o1=ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=freq;
+  const o2=ctx.createOscillator(); o2.type='triangle'; o2.frequency.value=freq*1.002;
+  const g1=ctx.createGain(); g1.gain.value=0.65;
+  const g2=ctx.createGain(); g2.gain.value=0.35;
+  o1.connect(g1); g1.connect(flt);
+  o2.connect(g2); g2.connect(flt);
+  flt.connect(gainNode);
+  o1.start(); o2.start();
+  return [o1,o2];
+}
+
+function playNote(note,id){
+  id = id||note.western;
+  if(active[id]) return;
+  const ctx=getCtx(); if(ctx.state==='suspended') ctx.resume();
+  const freq=note.freq*Math.pow(2,octShift/12);
+  const gn=ctx.createGain();
+  gn.gain.setValueAtTime(0,ctx.currentTime);
+  gn.gain.linearRampToValueAtTime(volLevel*ADSR.sustain, ctx.currentTime+ADSR.attack);
+  gn.connect(masterGain);
+  active[id]={oscs:makeTone(freq,gn),gainNode:gn};
+  showBubble(note);
+}
+
+function stopNote(note,id){
+  id=id||note.western;
+  const a=active[id]; if(!a) return;
+  const ctx=getCtx(), now=ctx.currentTime;
+  a.gainNode.gain.cancelScheduledValues(now);
+  a.gainNode.gain.setValueAtTime(a.gainNode.gain.value,now);
+  a.gainNode.gain.linearRampToValueAtTime(0,now+ADSR.release);
+  a.oscs.forEach(o=>o.stop(now+ADSR.release+.05));
+  delete active[id];
+}
+
+/* ── DRONE ── */
+function startDrone(){
+  if(droneNode) return;
+  const ctx=getCtx(); if(ctx.state==='suspended') ctx.resume();
+  const dg=ctx.createGain(); dg.gain.setValueAtTime(0,ctx.currentTime); dg.gain.linearRampToValueAtTime(volLevel*.45,ctx.currentTime+.8);
+  const flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=900;
+  const o1=ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=130.81;
+  const o2=ctx.createOscillator(); o2.type='triangle'; o2.frequency.value=261.63;
+  const g2=ctx.createGain(); g2.gain.value=0.3;
+  o1.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(dg); dg.connect(masterGain);
+  o1.start(); o2.start(); droneNode={o1,o2,dg}; bellowsPulse(true);
+}
+function stopDrone(){
+  if(!droneNode) return;
+  const ctx=getCtx(), now=ctx.currentTime;
+  droneNode.dg.gain.cancelScheduledValues(now); droneNode.dg.gain.setValueAtTime(droneNode.dg.gain.value,now);
+  droneNode.dg.gain.linearRampToValueAtTime(0,now+1.2);
+  droneNode.o1.stop(now+1.3); droneNode.o2.stop(now+1.3); droneNode=null; bellowsPulse(false);
+}
+
+let bellInt=null;
+function bellowsPulse(on){
+  const folds=document.querySelectorAll('.bellows-fold');
+  if(on){ let d=1; bellInt=setInterval(()=>{ folds.forEach((f,i)=>{f.style.opacity=.3+(i%2===0?d:1-d)*.4;}); d=1-d; },300); }
+  else{ clearInterval(bellInt); folds.forEach(f=>f.style.opacity=''); }
+}
+
+function showBubble(note){
+  const b=document.getElementById('noteBubble');
+  document.getElementById('noteSargam').textContent=note.hindi;
+  document.getElementById('noteWestern').textContent=note.western;
+  b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash','visible');
+  clearTimeout(bubbleTimer); bubbleTimer=setTimeout(()=>b.classList.remove('visible','flash'),900);
+}
+
+/* ══════════════════════════════════════════════════════════
+   BAIRAN SARGAM SEQUENCE
+   Source: notationsworld.com — Bairan (Banjaare), Scale F
+   Legend: S=Sa R=Re G=Ga m=Ma(shudh) M=Ma(tivra)
+           P=Pa D=Dha N=Ni (middle)
+           n/p/d = Ni/Pa/Dha (lower)  S'/R'/G' = upper octave
+           - = rest / breath gap
+   h = hold duration in quarter-beats
+   ══════════════════════════════════════════════════════════ */
+const SMAP={
+  'S' :'C4','R' :'D4','G' :'E4','m' :'F4','M' :'F#4',
+  'P' :'G4','D' :'A4','N' :'B4',
+  "S'":'C5',"R'":'D5',"G'":'E5',
+  'n' :'B3','p' :'G3','d' :'A3',
+  '-' :null
+};
+// build lookup: western → NOTES entry
+const WMAP={};
+NOTES.forEach(n=>{ WMAP[n.western]=n; });
+function sNote(sym){ const w=SMAP[sym]; return w?WMAP[w]:null; }
+
+/*
+ * BAIRAN SONG DATA
+ * Each step: {s:symbol, h:hold_in_beats, l?:lyric_label}
+ * Beat = 220ms at 1×
+ */
+const SONG=[
+  // ─── INTRO FLUTE ───
+  {s:'S',h:1},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},{s:'S',h:1},{s:'p',h:1},
+  {s:'S',h:1},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},{s:'S',h:2},
+  {s:'p',h:1},{s:'S',h:1},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},
+  {s:'n',h:1},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},{s:'S',h:2},
+  {s:'p',h:1},{s:'S',h:1},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},{s:'S',h:1},{s:'p',h:1},
+  {s:'S',h:1},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},{s:'S',h:2},
+  // ─── LINE 1: Haa manme sambh sambh rakhe tere jhanjhara ke jode ───
+  {s:'S',h:1,l:'हा'},{s:'S',h:1},{s:'S',h:1},{s:'S',h:2},
+  {s:'S',h:1,l:'sambh'},{s:'S',h:1},{s:'S',h:1},{s:'S',h:1},
+  {s:'G',h:1,l:'rakhe'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1,l:'tere'},{s:'S',h:1},{s:'R',h:2,l:'jode'},
+  // ─── LINE 2: Meri gail ro ro… ───
+  {s:'m',h:1,l:'मेरी'},{s:'m',h:1},{s:'m',h:2},
+  {s:'m',h:1,l:'gail'},{s:'G',h:1},{s:'G',h:1},
+  {s:'R',h:1,l:'ro ro'},{s:'R',h:1},{s:'R',h:1},
+  {s:'G',h:1,l:'bhi'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1,l:'chhori'},{s:'n',h:1},{s:'S',h:2,l:'hore'},
+  // ─── MUKHDA: Manne aaye jaave khyaal tere ───
+  {s:'S',h:1,l:'मन्ने'},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},
+  {s:'S',h:1,l:'aaye'},{s:'S',h:1},{s:'n',h:1},{s:'S',h:1},
+  {s:'S',h:1,l:'jaave'},{s:'S',h:1},
+  {s:'G',h:1,l:'khyaal'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1,l:'tere'},{s:'S',h:1},{s:'R',h:1},{s:'R',h:2},
+  // ─── Jeene koni deti haye bairan teri aayi manne ───
+  {s:'m',h:1,l:'जीने'},{s:'m',h:1},{s:'G',h:1},{s:'G',h:1},
+  {s:'R',h:1,l:'koni'},{s:'R',h:1},{s:'R',h:1},
+  {s:'G',h:1,l:'bairan'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1,l:'teri'},{s:'n',h:1},{s:'S',h:1},{s:'S',h:1},{s:'S',h:2,l:'manne'},
+  // ─── Geeta mein gayi kade chhaati ke lagayi manne ───
+  {s:'S',h:1,l:'गीता'},{s:'S',h:1},{s:'S',h:1},{s:'S',h:1},
+  {s:'S',h:1,l:'gayi'},{s:'S',h:1},{s:'S',h:1},
+  {s:'G',h:1,l:'chhaati'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1,l:'ke'},{s:'S',h:1},{s:'R',h:1},{s:'R',h:2,l:'manne'},
+  // ─── Jad bhi gaya re teri yaad khadi payi manne ───
+  {s:'m',h:1,l:'जद'},{s:'m',h:1},{s:'m',h:1},
+  {s:'G',h:1,l:'gaya'},{s:'G',h:1},
+  {s:'R',h:1,l:'teri'},{s:'R',h:1},{s:'R',h:1},
+  {s:'G',h:1,l:'yaad'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1,l:'khadi'},{s:'n',h:1},{s:'S',h:1},{s:'S',h:1},{s:'S',h:2,l:'manne'},
+  // ─── Sambh sambh rakhi bahut chhaati ke lagayi manne ───
+  {s:'S',h:2,l:'संभ'},{s:'S',h:1},{s:'S',h:1},
+  {s:'S',h:1,l:'rakhi'},{s:'S',h:1},
+  {s:'G',h:1,l:'chhaati'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1,l:'ke'},{s:'S',h:1},{s:'R',h:1},{s:'R',h:2,l:'manne'},
+  // ─── Jad bhi gaya (repeat) ───
+  {s:'m',h:1,l:'जद'},{s:'m',h:1},{s:'m',h:1},
+  {s:'G',h:1,l:'bhi'},{s:'G',h:1},
+  {s:'R',h:1,l:'teri'},{s:'R',h:1},{s:'R',h:1},
+  {s:'G',h:1,l:'yaad'},{s:'R',h:1},{s:'S',h:1},
+  {s:'n',h:1},{s:'n',h:1},{s:'S',h:1},{s:'S',h:1},{s:'S',h:2,l:'manne'},
+  // ─── HIGH OCTAVE INTERLUDE ───
+  {s:"S'",h:1,l:'♪'},{s:"G'",h:1},{s:"R'",h:2},
+  {s:"S'",h:1},{s:"S'",h:1},{s:"G'",h:1},{s:"R'",h:2},
+  {s:"S'",h:2},{s:'N',h:2},{s:'D',h:1},{s:"S'",h:1},{s:'N',h:1},{s:'P',h:2},
+  {s:"S'",h:1,l:'♪'},{s:"G'",h:1},{s:"R'",h:2},
+  {s:"S'",h:1},{s:"S'",h:1},{s:"G'",h:1},{s:"R'",h:1},
+  {s:"S'",h:1},{s:"S'",h:1},{s:"G'",h:1},{s:"R'",h:2},
+  {s:"R'",h:1},{s:"S'",h:1},{s:'N',h:2},
+  // ─── FINAL RESOLVE ───
+  {s:'S',h:1,l:'…'},{s:'S',h:1},{s:'S',h:1},{s:'n',h:1},{s:'S',h:3},
+];
+
+/* ── BUILD NOTE SHEET ── */
+function buildSheet(){
+  const track=document.getElementById('noteSheetTrack');
+  track.innerHTML='';
+  SONG.forEach((step,i)=>{
+    if(step.l){
+      const chip=document.createElement('span');
+      chip.className='lyric-chip'; chip.textContent=step.l; track.appendChild(chip);
+    }
+    const note=sNote(step.s);
+    const el=document.createElement('div');
+    el.className='sheet-note'+(note?'':' rest'); el.dataset.idx=i;
+    el.innerHTML=`<span class="sn-hindi">${note?note.hindi:'—'}</span><span class="sn-eng">${step.s}</span>`;
+    track.appendChild(el);
+  });
+}
+
+/* ── AUTO-PLAY ENGINE ── */
+let apOn=false, apIdx=0, apTimer=null, apSpeed=1.0;
+const BEAT=220;
+
+function sheetEls(){ return document.querySelectorAll('.sheet-note'); }
+
+function highlightSheet(idx){
+  sheetEls().forEach((el,i)=>{
+    el.classList.toggle('current',i===idx);
+    el.classList.toggle('played',i<idx);
+  });
+  // scroll
+  const wrap=document.getElementById('noteSheetWrap');
+  const els=sheetEls();
+  if(els[idx]){
+    const target=els[idx].offsetLeft - wrap.clientWidth/2 + els[idx].clientWidth/2;
+    wrap.scrollTo({left:Math.max(0,target),behavior:'smooth'});
+  }
+}
+
+const AP_ID='auto_cur';
+function killAutoNote(){
+  const a=active[AP_ID]; if(!a) return;
+  const ctx=getCtx(), now=ctx.currentTime;
+  a.gainNode.gain.cancelScheduledValues(now); a.gainNode.gain.setValueAtTime(a.gainNode.gain.value,now);
+  a.gainNode.gain.linearRampToValueAtTime(0,now+.06); a.oscs.forEach(o=>o.stop(now+.08));
+  delete active[AP_ID];
+}
+
+function apStep(){
+  if(!apOn) return;
+  if(apIdx>=SONG.length){ stopAP(); return; }
+  const step=SONG[apIdx]; const note=sNote(step.s);
+  highlightSheet(apIdx);
+  killAutoNote();
+  if(note){
+    // flash key visual
+    const keyEl=document.querySelector(`[data-key="${note.kbd||note.western}"]`);
+    const holdMs=Math.max(50,(step.h*BEAT/apSpeed)-40);
+    if(keyEl){ keyEl.classList.add('pressed'); setTimeout(()=>keyEl.classList.remove('pressed'),holdMs); }
+    playNote(note,AP_ID);
+    setTimeout(()=>stopNote(note,AP_ID), holdMs);
+  }
+  apIdx++;
+  apTimer=setTimeout(apStep, step.h*BEAT/apSpeed);
+}
+
+function startAP(){
+  const ctx=getCtx(); if(ctx.state==='suspended') ctx.resume();
+  apOn=true; apIdx=0;
+  document.getElementById('playBtn').classList.add('playing');
+  document.getElementById('playIcon').style.display='none';
+  document.getElementById('pauseIcon').style.display='';
+  document.getElementById('playBtnLabel').textContent='Stop';
+  document.getElementById('noteSheetWrap').scrollLeft=0;
+  sheetEls().forEach(el=>el.classList.remove('current','played'));
+  apStep();
+}
+
+function stopAP(){
+  apOn=false; clearTimeout(apTimer); killAutoNote();
+  document.getElementById('playBtn').classList.remove('playing');
+  document.getElementById('playIcon').style.display='';
+  document.getElementById('pauseIcon').style.display='none';
+  document.getElementById('playBtnLabel').textContent='Play';
+  setTimeout(()=>sheetEls().forEach(el=>el.classList.remove('current','played')),600);
+}
+
+document.getElementById('playBtn').addEventListener('click',()=>{ apOn?stopAP():startAP(); });
+document.getElementById('speedSlider').addEventListener('input',function(){
+  apSpeed=parseFloat(this.value);
+  document.getElementById('speedVal').textContent=apSpeed.toFixed(2)+'×';
+});
+
+/* ── BUILD KEYBOARD ── */
+function buildKeyboard(){
+  const c=document.getElementById('keysContainer'); c.innerHTML='';
+  const whites=NOTES.filter(n=>!n.isBlack&&n.freq>=261.63);
+  whites.forEach(note=>{
+    const el=document.createElement('div'); el.className='white-key'; el.dataset.key=note.kbd||note.western;
+    el.innerHTML=`<span class="key-note">${note.hindi}</span><span class="key-shortcut">${note.kbd?note.kbd.toUpperCase():''}</span>`;
+    c.appendChild(el); addInteraction(el,note);
+  });
+  requestAnimationFrame(()=>placeBlacks(c,whites));
+}
+function placeBlacks(c,whites){
+  const allW=Array.from(c.querySelectorAll('.white-key'));
+  NOTES.forEach((note,idx)=>{
+    if(!note.isBlack||note.freq<261) return;
+    const lw=NOTES[idx-1]; const li=whites.indexOf(lw); if(li<0||!allW[li]) return;
+    const el=document.createElement('div'); el.className='black-key'; el.dataset.key=note.kbd||note.western;
+    el.innerHTML=`<span class="key-note">${note.hindi}</span><span class="key-shortcut">${note.kbd?note.kbd.toUpperCase():''}</span>`;
+    el.style.left=(allW[li].offsetLeft+allW[li].offsetWidth-24)+'px'; el.style.top='16px';
+    c.appendChild(el); addInteraction(el,note);
+  });
+}
+function addInteraction(el,note){
+  el.addEventListener('mousedown',e=>{e.preventDefault();el.classList.add('pressed');playNote(note);});
+  el.addEventListener('mouseup',()=>{el.classList.remove('pressed');stopNote(note);});
+  el.addEventListener('mouseleave',()=>{el.classList.remove('pressed');stopNote(note);});
+  el.addEventListener('touchstart',e=>{e.preventDefault();el.classList.add('pressed');playNote(note);},{passive:false});
+  el.addEventListener('touchend',()=>{el.classList.remove('pressed');stopNote(note);});
+}
+
+/* ── KEYBOARD EVENTS ── */
+const KBD={};
+NOTES.forEach(n=>{ if(n.kbd) KBD[n.kbd]=n; });
+document.addEventListener('keydown',e=>{
+  if(e.repeat) return;
+  const n=KBD[e.key.toLowerCase()]; if(!n) return; e.preventDefault();
+  const el=document.querySelector(`[data-key="${n.kbd||n.western}"]`);
+  if(el) el.classList.add('pressed'); playNote(n);
+});
+document.addEventListener('keyup',e=>{
+  const n=KBD[e.key.toLowerCase()]; if(!n) return;
+  const el=document.querySelector(`[data-key="${n.kbd||n.western}"]`);
+  if(el) el.classList.remove('pressed'); stopNote(n);
+});
+
+/* ── DRONE ── */
+document.getElementById('surBtn').addEventListener('click',()=>{
+  droneOn=!droneOn;
+  document.getElementById('surBtn').classList.toggle('active',droneOn);
+  document.getElementById('surBtn').setAttribute('aria-pressed',droneOn);
+  droneOn?startDrone():stopDrone();
+});
+
+/* ── KNOBS ── */
+function knob(id,cb){
+  const el=document.getElementById(id); let drag=false,sy=0,sa=0;
+  el.addEventListener('mousedown',e=>{drag=true;sy=e.clientY;sa=parseFloat(el.dataset.angle||0);e.preventDefault();});
+  document.addEventListener('mousemove',e=>{
+    if(!drag) return;
+    const ang=Math.max(-135,Math.min(135,sa+(sy-e.clientY)*1.5));
+    el.dataset.angle=ang; el.style.transform=`rotate(${ang}deg)`; cb(ang);
+  });
+  document.addEventListener('mouseup',()=>{drag=false;});
+}
+knob('volKnob',a=>{volLevel=Math.max(.05,Math.min(1,.5+(a/135)*.5)); if(masterGain) masterGain.gain.setValueAtTime(volLevel,audioCtx.currentTime);});
+knob('octKnob',a=>{octShift=Math.round((a/135)*12);});
+
+/* ── BELLOWS DECORATION ── */
+const bRow=document.getElementById('bellows');
+for(let i=0;i<22;i++){const f=document.createElement('div');f.className='bellows-fold';bRow.appendChild(f);}
+
+/* ── INIT ── */
+buildKeyboard();
+buildSheet();
+document.addEventListener('click',()=>{if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();});
+document.addEventListener('keydown',()=>{if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();});
+</script>
+</body>
+</html>
